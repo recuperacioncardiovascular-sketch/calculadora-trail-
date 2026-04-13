@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<title>⛰️ Trail Timer</title>
+<style>
+*, *::before, *::after {
+  box-sizing: border-box; margin: 0; padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+button { -webkit-appearance: none; appearance: none; background: none; border: none; }
+
+:root {
+  --bg:       #0a0f06;
+  --panel:    #131a0c;
+  --border:   #2a3a1a;
+  --green:    #5cdb30;
+  --green-hl: #90ff50;
+  --green-bg: #1c3a0c;
+  --text:     #eef5e0;
+  --text-dim: #8faa70;
+  --text-off: #4a6030;
+  --up:       #7ddd20;
+  --up-bg:    #1a3508;
+  --dn:       #f07830;
+  --dn-bg:    #321408;
+  --result-bg:#0e2208;
+  --inactive: #1a2410;
+}
+
+html, body { min-height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  padding-bottom: 40px;
+}
+
+/* ── STICKY HEADER ── */
+.top-bar {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--result-bg);
+  border-bottom: 2px solid var(--green);
+  padding: 10px 16px 12px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.top-bar .tl { }
+.top-bar .app-name { font-size: 10px; color: var(--text-off); letter-spacing: 2px; text-transform: uppercase; }
+.top-bar .t-label { font-size: 10px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; }
+.top-bar .t-time { font-size: 40px; font-weight: 900; font-family: monospace; color: var(--green-hl); letter-spacing: 3px; line-height: 1; }
+.top-bar .t-pace { font-size: 11px; color: var(--text-dim); font-family: monospace; margin-top: 3px; }
+.top-bar .t-empty { color: var(--text-off); font-size: 13px; margin-top: 10px; }
+.badges { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; margin-top: 6px; }
+.badge {
+  font-size: 11px; font-weight: 700; font-family: monospace;
+  padding: 3px 9px; border-radius: 20px;
+  background: var(--inactive); color: var(--text-off); border: 1px solid var(--border);
+}
+.badge.on { background: var(--green-bg); color: var(--green-hl); border-color: var(--green); }
+
+/* ── CONTENT ── */
+.content { padding: 14px 14px 20px; }
+
+/* ── SECTION ── */
+.sec { margin-bottom: 22px; }
+.sec-title {
+  font-size: 10px; font-weight: 800; color: var(--text-dim);
+  text-transform: uppercase; letter-spacing: 2px;
+  margin-bottom: 10px; padding-bottom: 7px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ── INPUT GROUP ── */
+.igroup {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 14px; overflow: hidden; margin-bottom: 8px;
+}
+.irow {
+  display: flex; align-items: center;
+  padding: 0 14px; gap: 10px; min-height: 58px;
+  border-bottom: 1px solid var(--border);
+}
+.irow:last-child { border-bottom: none; }
+.irow label { font-size: 13px; color: var(--text-dim); white-space: nowrap; min-width: 80px; }
+.irow input {
+  flex: 1; background: transparent; border: none; outline: none;
+  color: var(--text); font-size: 22px; font-weight: 700;
+  font-family: monospace; text-align: right; padding: 8px 0; min-width: 0;
+}
+.irow input::placeholder { color: var(--text-off); font-size: 18px; font-weight: 400; }
+.irow .unit { font-size: 12px; color: var(--text-off); white-space: nowrap; }
+.irow.up label { color: var(--up); }
+.irow.up input { color: var(--up); }
+.irow.dn label { color: var(--dn); }
+.irow.dn input { color: var(--dn); }
+
+/* slope tag */
+.stag {
+  font-size: 10px; font-family: monospace; font-weight: 700;
+  padding: 1px 6px; border-radius: 8px; margin-left: 4px; display: none;
+}
+.stag.up { background: var(--up-bg); color: var(--up); display: none; }
+.stag.dn { background: var(--dn-bg); color: var(--dn); display: none; }
+.stag.show { display: inline-block; }
+
+/* ── MODE TOGGLE ── */
+.mtoggle { display: flex; gap: 8px; margin-bottom: 10px; }
+.mbtn {
+  flex: 1; padding: 13px 8px; border-radius: 12px; cursor: pointer;
+  font-size: 12px; font-weight: 700; font-family: inherit; text-align: center;
+  background: var(--panel); border: 1.5px solid var(--border); color: var(--text-dim);
+  touch-action: manipulation; -webkit-user-select: none; user-select: none;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.mbtn.on { background: var(--green-bg); border-color: var(--green); color: var(--green-hl); }
+
+.gap-hint {
+  background: var(--up-bg); border: 1px solid #2a5010;
+  border-radius: 10px; padding: 8px 12px; font-size: 12px;
+  font-family: monospace; color: var(--up); text-align: center;
+  margin-top: 8px; display: none;
+}
+.gap-hint.show { display: block; }
+
+.note { font-size: 10px; color: var(--text-off); margin-top: 6px; text-align: center; }
+
+/* ── CHIP GRID ── */
+.cgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.chip {
+  background: var(--panel); border: 2px solid var(--border);
+  border-radius: 14px; padding: 14px 10px; cursor: pointer;
+  font-family: inherit; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none;
+  transition: background 0.15s, border-color 0.15s;
+  min-height: 86px; width: 100%;
+}
+.chip:active { opacity: 0.6; }
+.chip.on { background: var(--green-bg); border-color: var(--green); }
+.chip .ci { font-size: 26px; line-height: 1; }
+.chip .cn { font-size: 11px; font-weight: 700; color: var(--text-dim); line-height: 1.3; }
+.chip.on .cn { color: var(--green-hl); }
+.chip .cm { font-size: 10px; font-family: monospace; color: var(--text-off); }
+.chip.on .cm { color: var(--green); }
+.chip.wide { grid-column: 1 / -1; flex-direction: row; min-height: 58px; gap: 12px; }
+.chip.wide .cn { text-align: left; }
+
+/* ── FOOTER ── */
+.footer { font-size: 10px; color: var(--text-off); text-align: center; line-height: 1.6; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<!-- RESULTADO FIJO ARRIBA -->
+<div class="top-bar">
+  <div class="tl">
+    <div class="app-name">⛰️ Trail Timer</div>
+  </div>
+  <div id="result-block">
+    <div class="t-empty" id="t-empty">Completá los datos ↓</div>
+    <div id="t-filled" style="display:none; text-align:right;">
+      <div class="t-label">Tiempo del sector</div>
+      <div class="t-time" id="t-time">--:--:--</div>
+      <div class="t-pace" id="t-pace"></div>
+      <div class="badges" id="t-badges"></div>
+    </div>
+  </div>
+</div>
+
+<!-- FORMULARIO -->
+<div class="content">
+
+  <!-- SECTOR -->
+  <div class="sec">
+    <div class="sec-title">Sector</div>
+    <div class="igroup">
+      <div class="irow">
+        <label>Distancia</label>
+        <input type="number" inputmode="decimal" id="km" placeholder="0.0" step="0.1" min="0"/>
+        <span class="unit">km</span>
+      </div>
+      <div class="irow up">
+        <label>D+ <span class="stag up" id="stag-up"></span></label>
+        <input type="number" inputmode="numeric" id="dp" placeholder="0" min="0"/>
+        <span class="unit">m</span>
+      </div>
+      <div class="irow dn">
+        <label>D− <span class="stag dn" id="stag-dn"></span></label>
+        <input type="number" inputmode="numeric" id="dm" placeholder="0" min="0"/>
+        <span class="unit">m</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RITMO GAP -->
+  <div class="sec">
+    <div class="sec-title">Ritmo GAP</div>
+    <div class="mtoggle">
+      <button type="button" class="mbtn on" id="btn-direct" data-mode="direct">GAP directo</button>
+      <button type="button" class="mbtn" id="btn-calc" data-mode="calculate">Desde ritmo plano</button>
+    </div>
+    <div id="sec-direct">
+      <div class="igroup">
+        <div class="irow">
+          <label>GAP</label>
+          <input type="text" inputmode="decimal" id="gap-direct" placeholder="6:30"/>
+          <span class="unit">min/km</span>
+        </div>
+      </div>
+    </div>
+    <div id="sec-calc" style="display:none">
+      <div class="igroup">
+        <div class="irow">
+          <label>Ritmo plano</label>
+          <input type="text" inputmode="decimal" id="flat-pace" placeholder="5:30"/>
+          <span class="unit">min/km</span>
+        </div>
+      </div>
+      <div class="gap-hint" id="gap-hint"></div>
+    </div>
+  </div>
+
+  <!-- ALTITUD -->
+  <div class="sec">
+    <div class="sec-title">Altitud media</div>
+    <div class="igroup">
+      <div class="irow">
+        <label>Altitud</label>
+        <input type="number" inputmode="numeric" id="altitude" placeholder="0" min="0" max="9000"/>
+        <span class="unit">msnm</span>
+      </div>
+    </div>
+    <div class="note">Penalización por hipoxia aplica sobre los 2500 msnm</div>
+  </div>
+
+  <!-- TERRENO -->
+  <div class="sec">
+    <div class="sec-title">Terreno técnico</div>
+    <div class="cgrid" id="terrain-grid">
+      <button type="button" class="chip on" data-mult="1.00">
+        <span class="ci">🟢</span><span class="cn">Sendero sencillo</span><span class="cm">×1.00</span>
+      </button>
+      <button type="button" class="chip" data-mult="1.08">
+        <span class="ci">🟡</span><span class="cn">Montaña estándar</span><span class="cm">×1.08</span>
+      </button>
+      <button type="button" class="chip" data-mult="1.18">
+        <span class="ci">🟠</span><span class="cn">Técnico</span><span class="cm">×1.18</span>
+      </button>
+      <button type="button" class="chip" data-mult="1.32">
+        <span class="ci">🔴</span><span class="cn">Muy técnico</span><span class="cm">×1.32</span>
+      </button>
+      <button type="button" class="chip wide" data-mult="1.45">
+        <span class="ci">⚪</span><span class="cn">Nieve / barro profundo</span><span class="cm">×1.45</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- CARGA -->
+  <div class="sec">
+    <div class="sec-title">Carga / equipo</div>
+    <div class="cgrid" id="load-grid">
+      <button type="button" class="chip on" data-mult="1.00">
+        <span class="ci">🏃</span><span class="cn">Sin mochila</span><span class="cm">×1.00</span>
+      </button>
+      <button type="button" class="chip" data-mult="1.03">
+        <span class="ci">🎒</span><span class="cn">Ligera &lt;3 kg</span><span class="cm">×1.03</span>
+      </button>
+      <button type="button" class="chip" data-mult="1.07">
+        <span class="ci">🎒</span><span class="cn">Media 3–6 kg</span><span class="cm">×1.07</span>
+      </button>
+      <button type="button" class="chip" data-mult="1.13">
+        <span class="ci">🏕️</span><span class="cn">Pesada &gt;6 kg</span><span class="cm">×1.13</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="footer">
+    Calculadora GAP · Trail Running Con-Ciencia<br/>
+    Resultados orientativos — fatiga, temperatura y estado del día no incluidos
+  </div>
+
+</div>
+
+<script>
+// ── Estado ──
+let gapMode = 'direct';
+let terrainMult = 1.00;
+let loadMult    = 1.00;
+
+// ── Chips: event delegation (funciona en todos los WebViews) ──
+document.getElementById('terrain-grid').addEventListener('click', function(e) {
+  var btn = e.target.closest('button[data-mult]');
+  if (!btn) return;
+  this.querySelectorAll('button').forEach(function(b){ b.classList.remove('on'); });
+  btn.classList.add('on');
+  terrainMult = parseFloat(btn.getAttribute('data-mult'));
+  calc();
+});
+
+document.getElementById('load-grid').addEventListener('click', function(e) {
+  var btn = e.target.closest('button[data-mult]');
+  if (!btn) return;
+  this.querySelectorAll('button').forEach(function(b){ b.classList.remove('on'); });
+  btn.classList.add('on');
+  loadMult = parseFloat(btn.getAttribute('data-mult'));
+  calc();
+});
+
+// ── Modo GAP ──
+document.getElementById('btn-direct').addEventListener('click', function(){ setMode('direct'); });
+document.getElementById('btn-calc').addEventListener('click',   function(){ setMode('calculate'); });
+
+function setMode(m) {
+  gapMode = m;
+  document.getElementById('btn-direct').classList.toggle('on', m === 'direct');
+  document.getElementById('btn-calc').classList.toggle('on', m === 'calculate');
+  document.getElementById('sec-direct').style.display = m === 'direct' ? '' : 'none';
+  document.getElementById('sec-calc').style.display   = m === 'calculate' ? '' : 'none';
+  calc();
+}
+
+// ── Inputs ──
+['km','dp','dm','altitude','gap-direct','flat-pace'].forEach(function(id){
+  var el = document.getElementById(id);
+  if (el) el.addEventListener('input', calc);
+});
+
+// ── Helpers ──
+function parsePace(s) {
+  if (!s) return null;
+  s = s.trim();
+  if (s.indexOf(':') !== -1) {
+    var parts = s.split(':');
+    var m = parseFloat(parts[0]), sec = parseFloat(parts[1]);
+    if (isNaN(m) || isNaN(sec)) return null;
+    return m + sec / 60;
+  }
+  var n = parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+function pad(n) { return String(Math.max(0,Math.floor(n))).padStart(2,'0'); }
+function fmtTime(t) {
+  if (!isFinite(t) || t <= 0) return '--:--:--';
+  var h = Math.floor(t/60), m = Math.floor(t%60), s = Math.round((t%1)*60);
+  if (s === 60) { s = 0; m++; }
+  if (m === 60) { m = 0; h++; }
+  return pad(h)+':'+pad(m)+':'+pad(s);
+}
+function fmtPace(p) {
+  if (!isFinite(p) || p <= 0) return '--:--';
+  var m = Math.floor(p), s = Math.round((p-m)*60);
+  if (s === 60) { s = 0; m++; }
+  return pad(m)+':'+pad(s);
+}
+function altFactor(a) {
+  if (!a || a <= 2500) return 1.0;
+  return 1 + ((a-2500)/1000)*0.065;
+}
+function calcGAP(fp, dpM, dmM, km) {
+  var tot = dpM + dmM;
+  if (tot === 0) return fp;
+  var gu = dpM/(km*1000), gd = dmM/(km*1000);
+  var fu = dpM/tot, fd = dmM/tot;
+  return fp * (fu*(1+gu*10) + fd*(1+gd*3));
+}
+
+// ── Cálculo principal ──
+function calc() {
+  var km   = parseFloat(document.getElementById('km').value) || 0;
+  var dpN  = parseFloat(document.getElementById('dp').value) || 0;
+  var dmN  = parseFloat(document.getElementById('dm').value) || 0;
+  var altN = parseFloat(document.getElementById('altitude').value) || 0;
+
+  // Pendientes
+  var su = document.getElementById('stag-up');
+  var sd = document.getElementById('stag-dn');
+  if (km > 0 && dpN > 0) {
+    su.textContent = ((dpN/(km*1000))*100).toFixed(0)+'%';
+    su.classList.add('show');
+  } else su.classList.remove('show');
+  if (km > 0 && dmN > 0) {
+    sd.textContent = ((dmN/(km*1000))*100).toFixed(0)+'%';
+    sd.classList.add('show');
+  } else sd.classList.remove('show');
+
+  // GAP hint
+  var gh = document.getElementById('gap-hint');
+  if (gapMode === 'calculate' && km > 0) {
+    var fp0 = parsePace(document.getElementById('flat-pace').value);
+    if (fp0) {
+      var g0 = calcGAP(fp0, dpN, dmN, km);
+      gh.textContent = '→ GAP calculado: '+fmtPace(g0)+' min/km';
+      gh.classList.add('show');
+    } else gh.classList.remove('show');
+  } else gh.classList.remove('show');
+
+  if (!km) { showEmpty(); return; }
+
+  var gap;
+  if (gapMode === 'direct') {
+    gap = parsePace(document.getElementById('gap-direct').value);
+    if (!gap) { showEmpty(); return; }
+  } else {
+    var fp = parsePace(document.getElementById('flat-pace').value);
+    if (!fp) { showEmpty(); return; }
+    gap = calcGAP(fp, dpN, dmN, km);
+  }
+
+  var aM = altFactor(altN);
+  var finalPace = gap * terrainMult * loadMult * aM;
+  var totalMin  = finalPace * km;
+
+  document.getElementById('t-empty').style.display = 'none';
+  var filled = document.getElementById('t-filled');
+  filled.style.display = 'block';
+  document.getElementById('t-time').textContent = fmtTime(totalMin);
+  document.getElementById('t-pace').textContent = 'Ritmo: '+fmtPace(finalPace)+'/km';
+
+  var bd = document.getElementById('t-badges');
+  bd.innerHTML = [
+    {l:'Terreno', v:terrainMult},
+    {l:'Altitud', v:aM},
+    {l:'Carga', v:loadMult}
+  ].map(function(f){
+    var on = f.v > 1.005 ? 'on' : '';
+    return '<span class="badge '+on+'">'+f.l+' ×'+f.v.toFixed(2)+'</span>';
+  }).join('');
+}
+
+function showEmpty() {
+  document.getElementById('t-empty').style.display = '';
+  document.getElementById('t-filled').style.display = 'none';
+}
+</script>
+</body>
+</html>
